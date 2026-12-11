@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>動画を追加 — EduSelect</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#F5F7FA;--ink:#16233B;--blue:#2547D0;--mark:#FFE066;--line:#D5DCE8;--muted:#5B6780;--white:#fff;--ok:#1E8E5A;--danger:#C0392B;--r:10px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;line-height:1.7}
+a{color:var(--blue);font-weight:700;text-decoration:none}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.site-header{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;padding:14px 24px;border-bottom:1px solid var(--line);background:var(--white)}
+.logo{font-weight:900;font-size:1.4rem;color:var(--ink)}
+.tagline{margin:0;color:var(--muted);font-size:.9rem}
+main{max-width:760px;margin:0 auto;padding:0 20px 56px}
+h1{margin:28px 0 6px;font-size:1.6rem;font-weight:900}
+.panel{margin-top:20px;padding:18px;background:var(--white);border:1px solid var(--line);border-radius:var(--r)}
+.panel h2{margin:0 0 10px;font-size:1.05rem}
+label{display:block;font-weight:700;font-size:.9rem;margin:14px 0 4px}
+input[type=text],input[type=url],select,textarea{width:100%;padding:11px 12px;font:inherit;border:1px solid var(--line);border-radius:var(--r);background:var(--white)}
+textarea{min-height:76px;resize:vertical}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1;min-width:160px}
+.row .btn{flex:0 0 auto}
+.btn{padding:10px 20px;font:inherit;font-weight:700;color:var(--white);background:var(--blue);border:0;border-radius:var(--r);cursor:pointer}
+.btn:hover{background:#1B37A8}
+.btn.sub{background:var(--white);color:var(--ink);border:1px solid var(--line)}
+.btn.danger{background:var(--white);color:var(--danger);border:1px solid var(--line)}
+.note{color:var(--muted);font-size:.85rem}
+.msg{font-weight:700;min-height:1.6em;margin:10px 0 0}
+.msg.ok{color:var(--ok)} .msg.err{color:var(--danger)}
+#preview{display:none;margin-top:14px}
+#preview img{width:100%;max-width:420px;aspect-ratio:16/9;object-fit:cover;border-radius:var(--r);border:1px solid var(--line)}
+.item{border-top:1px dashed var(--line);padding:10px 0;display:flex;gap:12px;align-items:flex-start}
+.item:first-of-type{border-top:0}
+.item img{width:120px;aspect-ratio:16/9;object-fit:cover;border-radius:6px;border:1px solid var(--line)}
+.item .t{font-weight:700;line-height:1.45}
+.item .m{font-size:.82rem;color:var(--muted)}
+.item .del{margin-left:auto;flex:0 0 auto}
+code{background:var(--paper);padding:1px 6px;border-radius:4px;font-size:.88em}
+.site-footer{padding:24px;text-align:center;color:var(--muted);font-size:.8rem}
+</style>
+</head>
+<body>
+<header class="site-header">
+  <a class="logo" href="index.html">EduSelect</a>
+  <p class="tagline">動画を追加するツール</p>
+</header>
+<main>
+  <h1>教育動画を追加する</h1>
+  <p class="note">YouTubeのURLを貼ると、タイトルとチャンネル名を自動で取得します（APIキー不要）。カテゴリと難易度を付けて保存すると、この端末のEduSelectに表示されます。みんなに見せたい動画は、下の「JSONを書き出す」で書き出して本体データに取り込んでください。</p>
+
+  <section class="panel">
+    <h2>1. URLから取得</h2>
+    <label for="url">YouTubeのURL</label>
+    <div class="row">
+      <input type="url" id="url" placeholder="https://www.youtube.com/watch?v=...">
+      <button class="btn" id="fetch">取得する</button>
+    </div>
+    <div id="preview"><img id="thumb" alt="動画のサムネイル"></div>
+    <p class="msg" id="fetchmsg" role="status"></p>
+  </section>
+
+  <section class="panel">
+    <h2>2. 分類して保存</h2>
+    <label for="title">タイトル</label>
+    <input type="text" id="title">
+    <label for="channel">チャンネル名</label>
+    <input type="text" id="channel">
+    <div class="row">
+      <div>
+        <label for="school">学校段階</label>
+        <select id="school">
+          <option>小学校</option><option>中学校</option><option selected>高校</option>
+        </select>
+      </div>
+      <div>
+        <label for="category">教科</label>
+        <select id="category"></select>
+      </div>
+      <div>
+        <label for="level">難易度</label>
+        <select id="level">
+          <option value="1">1（入門）</option>
+          <option value="2">2（基礎）</option>
+          <option value="3">3（標準）</option>
+          <option value="4">4（応用）</option>
+          <option value="5">5（発展）</option>
+        </select>
+      </div>
+    </div>
+    <label for="tags">タグ（カンマ区切り）</label>
+    <input type="text" id="tags" placeholder="例: 高校数学, 数列">
+    <label for="desc">説明（任意）</label>
+    <textarea id="desc" placeholder="どんな動画か一言で"></textarea>
+    <p style="margin-top:16px"><button class="btn" id="save">EduSelectに追加する</button></p>
+    <p class="msg" id="savemsg" role="status"></p>
+  </section>
+
+  <section class="panel">
+    <h2>この端末で追加した動画（<span id="count">0</span>件）</h2>
+    <div id="list"></div>
+    <p class="row" style="margin-top:14px">
+      <button class="btn sub" id="export">JSONを書き出す</button>
+      <a href="index.html">← EduSelectに戻る</a>
+    </p>
+    <p class="note">書き出したJSONは、本体の <code>VIDEOS</code> データに取り込むと全員に表示されるようになります。</p>
+  </section>
+</main>
+<footer class="site-footer">EduSelect は市場検証用のプロトタイプです。</footer>
+<script>
+"use strict";
+const KEY = "eduselect_custom";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let currentId = null;
+
+function loadCustom() { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } }
+function saveCustom(list) { localStorage.setItem(KEY, JSON.stringify(list)); }
+
+/* watch?v= / youtu.be/ / shorts/ / embed/ / 生の動画ID に対応 */
+function extractId(input) {
+  const s = String(input || "").trim();
+  if (/^[A-Za-z0-9_-]{11}$/.test(s)) return s;
+  try {
+    const u = new URL(s);
+    if (u.hostname.endsWith("youtu.be")) return u.pathname.slice(1, 12) || null;
+    if (u.searchParams.get("v")) return u.searchParams.get("v");
+    const m = u.pathname.match(/\/(shorts|embed|live)\/([A-Za-z0-9_-]{11})/);
+    if (m) return m[2];
+  } catch {}
+  return null;
+}
+
+async function fetchMeta() {
+  const msg = $("fetchmsg"); msg.className = "msg"; msg.textContent = "";
+  const id = extractId($("url").value);
+  if (!id) { msg.className = "msg err"; msg.textContent = "URLから動画IDを読み取れませんでした。"; return; }
+  msg.textContent = "取得中…";
+  try {
+    const res = await fetch("https://www.youtube.com/oembed?url=" +
+      encodeURIComponent("https://www.youtube.com/watch?v=" + id) + "&format=json");
+    if (!res.ok) throw new Error("この動画は埋め込み再生できないか、存在しません（" + res.status + "）");
+    const data = await res.json();
+    currentId = id;
+    $("title").value = data.title || "";
+    $("channel").value = data.author_name || "";
+    $("thumb").src = "https://i.ytimg.com/vi/" + id + "/hqdefault.jpg";
+    $("preview").style.display = "block";
+    if (!$("desc").value) $("desc").value = (data.author_name || "") + "の解説動画。";
+    msg.className = "msg ok";
+    msg.textContent = "取得しました。カテゴリと難易度を選んで保存してください。";
+  } catch (e) {
+    currentId = null;
+    msg.className = "msg err";
+    msg.textContent = e.message || "取得に失敗しました。通信環境を確認してください。";
+  }
+}
+
+const SUBJECTS = {
+  "小学校": ["算数", "国語", "理科", "社会"],
+  "中学校": ["数学", "国語", "理科", "社会", "英語"],
+  "高校": ["数学", "現代文", "古典", "化学", "生物", "物理", "地学", "世界史", "日本史", "地理", "英語", "情報", "物理基礎", "化学基礎", "生物基礎", "地学基礎", "公共", "倫理", "政治経済"]
+};
+function fillSubjects() {
+  $("category").innerHTML = SUBJECTS[$("school").value].map(x => `<option>${x}</option>`).join("");
+}
+$("school").addEventListener("change", fillSubjects);
+fillSubjects();
+
+function saveVideo() {
+  const msg = $("savemsg"); msg.className = "msg"; msg.textContent = "";
+  if (!currentId) { msg.className = "msg err"; msg.textContent = "先にURLから動画を取得してください。"; return; }
+  const title = $("title").value.trim(), channel = $("channel").value.trim();
+  if (!title || !channel) { msg.className = "msg err"; msg.textContent = "タイトルとチャンネル名が必要です。"; return; }
+  const list = loadCustom();
+  if (list.some(v => v.id === currentId)) {
+    msg.className = "msg err"; msg.textContent = "この動画はすでに追加されています。"; return;
+  }
+  list.push({
+    id: currentId, title, channel,
+    school: $("school").value,
+    category: $("category").value,
+    level: +$("level").value,
+    description: $("desc").value.trim(),
+    tags: $("tags").value.split(/[,、]/).map(t => t.trim()).filter(Boolean),
+    rating: 0, education_status: "approved"
+  });
+  try { saveCustom(list); }
+  catch { msg.className = "msg err"; msg.textContent = "保存容量が不足しています。"; return; }
+  msg.className = "msg ok";
+  msg.textContent = "追加しました。EduSelectのホームに表示されます。";
+  $("url").value = ""; $("tags").value = ""; $("desc").value = "";
+  $("preview").style.display = "none"; currentId = null;
+  renderList();
+}
+
+function renderList() {
+  const list = loadCustom();
+  $("count").textContent = list.length;
+  $("list").innerHTML = list.length ? list.map(v => `
+    <div class="item">
+      <img src="https://i.ytimg.com/vi/${esc(v.id)}/mqdefault.jpg" alt="">
+      <div><div class="t">${esc(v.title)}</div>
+      <div class="m">${esc(v.channel)} ・ ${esc(v.school ? esc(v.school) + " ・ " : "")}${esc(v.category)} ・ 難易度${esc(v.level)}${v.tags && v.tags.length ? " ・ " + esc(v.tags.join("、")) : ""}</div></div>
+      <button class="btn danger del" data-del="${esc(v.id)}">削除</button>
+    </div>`).join("")
+    : `<p class="note">まだ追加した動画はありません。</p>`;
+  $("list").querySelectorAll("[data-del]").forEach(b => b.onclick = () => {
+    saveCustom(loadCustom().filter(v => v.id !== b.dataset.del));
+    renderList();
+  });
+}
+
+function exportJson() {
+  const blob = new Blob([JSON.stringify(loadCustom(), null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "eduselect-custom-videos.json";
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+$("fetch").onclick = fetchMeta;
+$("url").addEventListener("keydown", e => { if (e.key === "Enter") fetchMeta(); });
+$("save").onclick = saveVideo;
+$("export").onclick = exportJson;
+renderList();
+</script>
+</body>
+</html>
